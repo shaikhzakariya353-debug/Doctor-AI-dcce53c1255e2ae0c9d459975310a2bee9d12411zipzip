@@ -11,11 +11,15 @@
     <header class="header">
         <div class="container">
             <div class="header-content">
-                <h1 class="logo">🩺 AI Doctor</h1>
+                <div class="header-left">
+                    <button id="backBtn" class="nav-btn back-btn hidden" title="Go back">← Back</button>
+                    <h1 class="logo">🩺 AI Doctor</h1>
+                </div>
                 <nav class="nav">
                     <!-- Navigation buttons - shown when logged in -->
                     <div id="authNav" class="nav-group hidden">
                         <button id="symptomsBtn" class="nav-btn active">Symptoms</button>
+                        <button id="reportsBtn" class="nav-btn">📄 Scan Report</button>
                         <button id="cartBtn" class="nav-btn">
                             Cart <span id="cartCount" class="cart-count">0</span>
                         </button>
@@ -27,6 +31,7 @@
                             <span class="profile-icon">👤</span>
                             <span id="userGreeting">Hello User</span>
                         </div>
+                        <button id="adminBtn" class="nav-btn hidden">🛡 Admin</button>
                         <button id="logoutBtn" class="nav-btn btn--danger">↪️ Logout</button>
                     </div>
 
@@ -34,6 +39,7 @@
                     <div id="guestNav" class="guest-nav">
                         <button id="loginBtnNav" class="nav-btn" data-action="login">Login</button>
                         <button id="registerBtnNav" class="nav-btn btn--primary" data-action="register">Register</button>
+                        <button id="adminLoginBtnNav" class="nav-btn" data-action="admin-login">🛡 Admin</button>
                     </div>
                 </nav>
             </div>
@@ -413,6 +419,140 @@
         </div>
     </section>
 
+    <!-- Report Scanning Page -->
+    <section id="reportsPage" class="page">
+        <div class="container">
+            <div class="page-header">
+                <h2>📄 Scan Medical Report</h2>
+                <p class="page-subtitle">
+                    Paste the text from your prescription, lab report, or doctor's note.
+                    Our AI will detect symptoms, possible conditions, and any medicines mentioned.
+                </p>
+            </div>
+
+            <div class="report-scan-container">
+                <div class="form-group">
+                    <label class="form-label" for="reportText">Report text</label>
+                    <textarea id="reportText" class="form-control" rows="10"
+                              placeholder="e.g. Patient complains of fever and cough for 3 days. Headache, body ache present. Prescribed paracetamol 500mg twice daily..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="reportImage">Or upload an image (we'll read the text from it)</label>
+                    <input type="file" id="reportImage" class="form-control" accept="image/*,.txt,.pdf">
+                    <small class="form-help">For images we extract recognizable English keywords. Best results from typed reports.</small>
+                </div>
+
+                <div class="report-actions">
+                    <label class="report-save-toggle">
+                        <input type="checkbox" id="saveReportCheck"> Save to my history
+                    </label>
+                    <button id="scanReportBtn" class="btn btn--primary btn--lg">🔬 Scan Report</button>
+                </div>
+
+                <div id="reportResult" class="report-result hidden"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Admin Login Modal -->
+    <div id="adminLoginModal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <button class="modal-close close-admin-modal">&times;</button>
+            <div class="modal-header">
+                <h2>🛡 Admin Login</h2>
+                <p>Restricted access — admin credentials required</p>
+            </div>
+            <form id="adminLoginForm" class="auth-form">
+                <div class="form-group">
+                    <label class="form-label">Admin Email *</label>
+                    <input type="email" id="adminEmail" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password *</label>
+                    <input type="password" id="adminPassword" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn--primary btn--full-width">Sign in as Admin</button>
+                <div class="form-footer">
+                    <small>Default seed: admin@aidoctor.local / Admin@1234</small>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard Page -->
+    <section id="adminPage" class="page">
+        <div class="container">
+            <div class="page-header">
+                <h2>🛡 Admin Dashboard</h2>
+                <p class="page-subtitle">Manage users, orders, and review analyses across the platform.</p>
+            </div>
+
+            <div id="adminStats" class="admin-stats"></div>
+
+            <div class="admin-tabs">
+                <button class="admin-tab active" data-tab="users">Users</button>
+                <button class="admin-tab" data-tab="orders">Orders</button>
+                <button class="admin-tab" data-tab="analyses">Analyses</button>
+            </div>
+
+            <div id="adminTabUsers" class="admin-panel active">
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr><th>Email</th><th>Name</th><th>Phone</th><th>Admin</th><th>Active</th><th>Joined</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody id="adminUsersBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="adminTabOrders" class="admin-panel">
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr><th>Order #</th><th>User</th><th>Total</th><th>Status</th><th>Placed</th><th>Update</th></tr>
+                        </thead>
+                        <tbody id="adminOrdersBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="adminTabAnalyses" class="admin-panel">
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr><th>User</th><th>Symptoms</th><th>Emergency</th><th>When</th></tr>
+                        </thead>
+                        <tbody id="adminAnalysesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Chatbot Floating Widget -->
+    <div id="chatbotWidget" class="chatbot-widget">
+        <button id="chatbotToggle" class="chatbot-toggle" title="Ask the AI Doctor">
+            <span class="chatbot-toggle-icon">💬</span>
+        </button>
+        <div id="chatbotPanel" class="chatbot-panel hidden">
+            <div class="chatbot-header">
+                <div>
+                    <strong>🩺 AI Doctor</strong>
+                    <div class="chatbot-status">Online · rule-based assistant</div>
+                </div>
+                <button id="chatbotClose" class="chatbot-close">&times;</button>
+            </div>
+            <div id="chatbotMessages" class="chatbot-messages"></div>
+            <form id="chatbotForm" class="chatbot-input-row">
+                <input type="text" id="chatbotInput" placeholder="Describe symptoms or ask about a medicine..." autocomplete="off">
+                <button type="submit" class="btn btn--primary">Send</button>
+            </form>
+        </div>
+    </div>
+
     <!-- Address Edit Modal -->
     <div id="addressModal" class="modal hidden">
         <div class="modal-content">
@@ -443,6 +583,9 @@
     <script type="module" src="js/api.js"></script>
     <script type="module" src="js/auth.js"></script>
     <script type="module" src="js/router.js"></script>
+    <script type="module" src="js/chatbot.js"></script>
+    <script type="module" src="js/reports.js"></script>
+    <script type="module" src="js/admin.js"></script>
     <script type="module" src="js/app.js"></script>
 </body>
 </html>

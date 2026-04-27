@@ -60,6 +60,50 @@ through the database tool. The Supabase RLS policies in `database/schema.sql`
 are intentionally not used here — security is enforced at the application
 layer via JWT and `WHERE user_id = $1` filters.
 
+## Added features
+
+These are layered on top of the original symptom analyzer:
+
+### 1. Back button
+- Header now shows a `← Back` button (left of the logo) whenever the router has
+  history. `frontend/js/router.js` keeps a `history` stack and exposes `back()`.
+
+### 2. Report scanning (`/api/reports/scan`)
+- Authenticated endpoint. Accepts `{ text, save? }` and runs keyword matching
+  against `backend/utils/medical-knowledge.js`, returning detected symptoms,
+  ranked possible conditions, mentioned medicines, and an emergency flag.
+- If `save=true`, it also persists the result as an `analyses` row.
+- Frontend page: **📄 Scan Report** in the navbar → `frontend/js/reports.js`.
+  Pasted text works best; image upload is accepted but text extraction is the
+  user's responsibility (no OCR dependency).
+
+### 3. AI chatbot (`/api/chat`)
+- Public, rule-based endpoint that detects greetings, emergencies, symptom
+  queries (matched against the same knowledge base) and medicine questions.
+- Floating widget in the bottom-right of every page —
+  `frontend/js/chatbot.js`. History is kept in `localStorage`.
+
+### 4. Admin login (`/api/auth/admin/login`)
+- Same credentials API as `/login` but rejects users without `is_admin = true`.
+- Issues a JWT that includes `isAdmin: true`.
+- `requireAdmin` middleware (`backend/utils/token.js`) gates all `/api/admin/*`
+  routes and checks the JWT claim.
+
+### 5. Admin dashboard (`/api/admin/*`)
+- Endpoints: `/stats`, `/users`, `/users/:id/active`, `/orders`,
+  `/orders/:id/status`, `/orders/:id/items`, `/analyses`.
+- Frontend: dashboard page with Users / Orders / Analyses tabs and stat cards
+  — `frontend/js/admin.js`.
+- Default seeded admin: `admin@aidoctor.local` / `Admin@1234`. Re-run with:
+  ```
+  node backend/seed-admin.js
+  ```
+  Override via `ADMIN_EMAIL` / `ADMIN_PASSWORD` env vars.
+
+### Schema changes
+- Added `is_admin BOOLEAN NOT NULL DEFAULT false` to the `users` table.
+  Applied via a one-off `ALTER TABLE`; no migration tool is in use.
+
 ## Notes for future changes
 
 - Data access lives entirely in `backend/utils/db.js`. Keep the function
@@ -67,5 +111,11 @@ layer via JWT and `WHERE user_id = $1` filters.
 - JSONB columns (`symptoms`, `diagnosis_results`, `recommended_medicines`,
   `home_remedies`, `old_values`, `new_values`) are JSON-stringified before
   insert in `db.js`.
+- `backend/utils/medical-knowledge.js` is the server-side mirror of the
+  symptoms / diseases / medicines used by the chatbot and report scanner.
+  Keep the keys in sync with `frontend/js/utils/medical-data.js`.
 - `@supabase/supabase-js` is still listed in `package.json` but is no longer
   imported anywhere; it can be removed if desired.
+- All frontend code uses **relative** API URLs (`/api/...`). The earlier hard-
+  coded `http://localhost:3000/api/...` in `frontend/js/api.js` and
+  `frontend/js/app.js` has been fixed.

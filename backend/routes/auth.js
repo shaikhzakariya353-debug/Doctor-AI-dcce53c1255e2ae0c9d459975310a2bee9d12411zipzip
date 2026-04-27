@@ -100,7 +100,8 @@ router.post('/register', async (req, res) => {
         const token = generateToken({
             id: newUser.id,
             email: newUser.email,
-            username: newUser.username
+            username: newUser.username,
+            isAdmin: !!newUser.is_admin
         });
 
         // Return success response with token
@@ -113,7 +114,8 @@ router.post('/register', async (req, res) => {
                 fullName: newUser.full_name,
                 age: newUser.age,
                 phone: newUser.phone,
-                address: newUser.address
+                address: newUser.address,
+                isAdmin: !!newUser.is_admin
             },
             token: token
         });
@@ -173,7 +175,8 @@ router.post('/login', async (req, res) => {
         const token = generateToken({
             id: user.id,
             email: user.email,
-            username: user.username
+            username: user.username,
+            isAdmin: !!user.is_admin
         });
 
         // Return success response
@@ -186,7 +189,8 @@ router.post('/login', async (req, res) => {
                 fullName: user.full_name,
                 age: user.age,
                 phone: user.phone,
-                address: user.address
+                address: user.address,
+                isAdmin: !!user.is_admin
             },
             token: token
         });
@@ -196,6 +200,51 @@ router.post('/login', async (req, res) => {
         res.status(HTTP_STATUS.INTERNAL_ERROR).json({
             error: ERROR_MESSAGES.INTERNAL_ERROR
         });
+    }
+});
+
+// ============================================
+// ADMIN LOGIN - separate endpoint that rejects non-admins
+// ============================================
+router.post('/admin/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        if (!email || !password) {
+            return res.status(HTTP_STATUS.BAD_REQUEST).json({ error: 'Email and password required' });
+        }
+
+        const user = await getUserByEmail(email);
+        if (!user || !(await comparePassword(password, user.password_hash))) {
+            return res.status(HTTP_STATUS.UNAUTHORIZED).json({ error: 'Invalid credentials' });
+        }
+        if (!user.is_active) {
+            return res.status(HTTP_STATUS.UNAUTHORIZED).json({ error: 'Account disabled' });
+        }
+        if (!user.is_admin) {
+            return res.status(HTTP_STATUS.FORBIDDEN).json({ error: 'Admin access required' });
+        }
+
+        const token = generateToken({
+            id: user.id,
+            email: user.email,
+            username: user.username,
+            isAdmin: true
+        });
+
+        res.status(HTTP_STATUS.OK).json({
+            message: 'Admin login successful',
+            user: {
+                id: user.id,
+                email: user.email,
+                username: user.username,
+                fullName: user.full_name,
+                isAdmin: true
+            },
+            token
+        });
+    } catch (error) {
+        console.error('Admin login error:', error);
+        res.status(HTTP_STATUS.INTERNAL_ERROR).json({ error: ERROR_MESSAGES.INTERNAL_ERROR });
     }
 });
 
@@ -222,7 +271,8 @@ router.get('/me', authenticateToken, async (req, res) => {
                 age: user.age,
                 phone: user.phone,
                 address: user.address,
-                isActive: user.is_active
+                isActive: user.is_active,
+                isAdmin: !!user.is_admin
             }
         });
 
@@ -255,7 +305,8 @@ router.get('/check', authenticateToken, async (req, res) => {
                 id: user.id,
                 email: user.email,
                 username: user.username,
-                fullName: user.full_name
+                fullName: user.full_name,
+                isAdmin: !!user.is_admin
             }
         });
 

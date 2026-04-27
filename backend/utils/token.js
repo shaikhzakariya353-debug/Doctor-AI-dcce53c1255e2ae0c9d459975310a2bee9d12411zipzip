@@ -87,10 +87,24 @@ export function isAuthenticated(req) {
     return req.user && req.userId;
 }
 
+/**
+ * Middleware to require admin privileges. Must be used AFTER authenticateToken.
+ */
+export function requireAdmin(req, res, next) {
+    if (!req.user || !req.user.isAdmin) {
+        return res.status(HTTP_STATUS.FORBIDDEN).json({
+            error: ERROR_MESSAGES.FORBIDDEN,
+            message: 'Admin access required'
+        });
+    }
+    next();
+}
+
 export default {
     generateToken,
     verifyToken,
     decodeToken,
     authenticateToken,
-    isAuthenticated
+    isAuthenticated,
+    requireAdmin
 };

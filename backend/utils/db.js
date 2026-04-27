@@ -187,6 +187,75 @@ export async function updateOrderStatus(orderId, status) {
 // AUDIT LOG OPERATIONS
 // ============================================
 
+// ============================================
+// ADMIN OPERATIONS
+// ============================================
+
+export async function listAllUsers(limit = 100) {
+    const { rows } = await query(
+        `SELECT id, email, username, full_name, age, phone, address,
+                is_active, is_admin, created_at
+         FROM users
+         ORDER BY created_at DESC
+         LIMIT $1`,
+        [limit]
+    );
+    return rows;
+}
+
+export async function listAllOrders(limit = 100) {
+    const { rows } = await query(
+        `SELECT o.*, u.email AS user_email, u.full_name AS user_full_name
+         FROM orders o
+         LEFT JOIN users u ON u.id = o.user_id
+         ORDER BY o.created_at DESC
+         LIMIT $1`,
+        [limit]
+    );
+    return rows;
+}
+
+export async function listAllAnalyses(limit = 100) {
+    const { rows } = await query(
+        `SELECT a.id, a.user_id, a.symptoms, a.emergency_flag, a.created_at,
+                u.email AS user_email, u.full_name AS user_full_name
+         FROM analyses a
+         LEFT JOIN users u ON u.id = a.user_id
+         ORDER BY a.created_at DESC
+         LIMIT $1`,
+        [limit]
+    );
+    return rows;
+}
+
+export async function getAdminStats() {
+    const { rows: u } = await query('SELECT COUNT(*)::int AS c FROM users');
+    const { rows: a } = await query('SELECT COUNT(*)::int AS c FROM analyses');
+    const { rows: o } = await query('SELECT COUNT(*)::int AS c FROM orders');
+    const { rows: rev } = await query(
+        `SELECT COALESCE(SUM(total_amount), 0)::float AS total
+         FROM orders WHERE status NOT IN ('cancelled')`
+    );
+    const { rows: byStatus } = await query(
+        `SELECT status, COUNT(*)::int AS c FROM orders GROUP BY status`
+    );
+    return {
+        userCount: u[0].c,
+        analysisCount: a[0].c,
+        orderCount: o[0].c,
+        totalRevenue: rev[0].total,
+        ordersByStatus: byStatus.reduce((acc, r) => ({ ...acc, [r.status]: r.c }), {})
+    };
+}
+
+export async function setUserActive(userId, isActive) {
+    const { rows } = await query(
+        'UPDATE users SET is_active = $1 WHERE id = $2 RETURNING id, email, is_active',
+        [isActive, userId]
+    );
+    return rows[0];
+}
+
 export async function logAuditEvent(auditData) {
     const data = { ...auditData };
     for (const k of ['old_values', 'new_values']) {
@@ -220,5 +289,10 @@ export default {
     getOrderItems,
     createOrderItems,
     updateOrderStatus,
+    listAllUsers,
+    listAllOrders,
+    listAllAnalyses,
+    getAdminStats,
+    setUserActive,
     logAuditEvent
 };

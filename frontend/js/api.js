@@ -1,6 +1,7 @@
 // API Client for Backend Communication
 
-const API_BASE_URL = 'http://localhost:3000/api';
+// Use relative URL so the same code works on Replit, in production, and locally
+const API_BASE_URL = '/api';
 
 /**
  * Make API request

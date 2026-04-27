@@ -7,6 +7,7 @@ import { authManager } from './auth.js';
 class Router {
     constructor() {
         this.currentPage = null;
+        this.history = [];
         this.pages = {
             landing: 'landingPage',
             symptoms: 'symptomPage',
@@ -14,7 +15,9 @@ class Router {
             results: 'resultsPage',
             cart: 'cartPage',
             checkout: 'checkoutPage',
-            confirmation: 'confirmationPage'
+            confirmation: 'confirmationPage',
+            reports: 'reportsPage',
+            admin: 'adminPage'
         };
     }
 
@@ -23,14 +26,31 @@ class Router {
      */
     async navigate(pageName) {
         // Check if page requires authentication
-        const protectedPages = ['symptoms', 'results', 'cart', 'checkout', 'confirmation'];
-        
+        const protectedPages = ['symptoms', 'results', 'cart', 'checkout', 'confirmation', 'reports'];
+        const adminPages = ['admin'];
+
         if (protectedPages.includes(pageName)) {
             if (!authManager.isAuthenticated()) {
                 console.warn('Access denied: Not authenticated. Redirecting to landing page.');
                 this.showPage('landing');
+                this.currentPage = 'landing';
                 return false;
             }
+        }
+        if (adminPages.includes(pageName)) {
+            const u = authManager.getCurrentUser();
+            if (!authManager.isAuthenticated() || !u?.isAdmin) {
+                console.warn('Access denied: admin only.');
+                this.showPage('landing');
+                this.currentPage = 'landing';
+                return false;
+            }
+        }
+
+        // Track history (avoid pushing duplicates)
+        if (this.currentPage && this.currentPage !== pageName) {
+            this.history.push(this.currentPage);
+            if (this.history.length > 30) this.history.shift();
         }
 
         // Hide all pages
@@ -40,7 +60,34 @@ class Router {
         this.showPage(pageName);
         this.currentPage = pageName;
 
+        // Update back-button visibility
+        this._updateBackButton();
+
         return true;
+    }
+
+    /**
+     * Go back to the previous page (if any)
+     */
+    back() {
+        if (this.history.length === 0) return false;
+        const prev = this.history.pop();
+        this.hideAllPages();
+        this.showPage(prev);
+        this.currentPage = prev;
+        this._updateBackButton();
+        return true;
+    }
+
+    _updateBackButton() {
+        const btn = document.getElementById('backBtn');
+        if (!btn) return;
+        // Hide back on the landing page or if no history
+        if (this.currentPage === 'landing' || this.history.length === 0) {
+            btn.classList.add('hidden');
+        } else {
+            btn.classList.remove('hidden');
+        }
     }
 
     /**
@@ -91,6 +138,13 @@ class Router {
                 break;
             case 'cart':
                 this.initializeCartPage();
+                break;
+            case 'reports':
+                window.reportScanner?.init();
+                break;
+            case 'admin':
+                window.adminDashboard?.initListeners();
+                window.adminDashboard?.loadDashboard();
                 break;
             default:
                 break;

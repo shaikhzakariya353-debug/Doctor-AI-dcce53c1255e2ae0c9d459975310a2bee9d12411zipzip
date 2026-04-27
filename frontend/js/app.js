@@ -31,6 +31,7 @@ function updateNavbar() {
     const userNav = document.getElementById('userNav');
     const guestNav = document.getElementById('guestNav');
     const userGreeting = document.getElementById('userGreeting');
+    const adminBtn = document.getElementById('adminBtn');
 
     if (authManager.isAuthenticated()) {
         // Show authenticated navbar
@@ -43,11 +44,17 @@ function updateNavbar() {
         if (user && userGreeting) {
             userGreeting.textContent = `Hello ${user.fullName || user.username}`;
         }
+        // Show admin shortcut only for admins
+        if (adminBtn) {
+            if (user?.isAdmin) adminBtn.classList.remove('hidden');
+            else adminBtn.classList.add('hidden');
+        }
     } else {
         // Show guest navbar
         authNav?.classList.add('hidden');
         userNav?.classList.add('hidden');
         guestNav?.classList.remove('hidden');
+        adminBtn?.classList.add('hidden');
     }
 }
 
@@ -176,15 +183,31 @@ function initializeNavbar() {
 
     // Symptoms button
     document.getElementById('symptomsBtn')?.addEventListener('click', () => {
-        console.log('✅ Symptoms button clicked');
         router.navigate('symptoms');
+    });
+
+    // Reports button
+    document.getElementById('reportsBtn')?.addEventListener('click', () => {
+        router.navigate('reports');
     });
 
     // Cart button
     document.getElementById('cartBtn')?.addEventListener('click', () => {
-        console.log('✅ Cart button clicked');
         router.navigate('cart');
     });
+
+    // Admin button (for logged-in admins)
+    document.getElementById('adminBtn')?.addEventListener('click', () => {
+        router.navigate('admin');
+    });
+
+    // Back button
+    document.getElementById('backBtn')?.addEventListener('click', () => {
+        router.back();
+    });
+
+    // Re-render navbar when admin login changes auth state
+    window.addEventListener('auth:changed', () => updateNavbar());
 
     // Logout button
     document.getElementById('logoutBtn')?.addEventListener('click', handleLogout);
@@ -602,8 +625,8 @@ async function saveAnalysisToBackend(analysisResults) {
             emergencyMessage: analysisResults.emergencyMessage
         };
 
-        // Call backend API
-        const response = await fetch('http://localhost:3000/api/analysis', {
+        // Call backend API (relative URL — works on any host)
+        const response = await fetch('/api/analysis', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1026,6 +1049,13 @@ async function initializeApp() {
 
     // Initialize checkout button
     document.getElementById('checkoutBtn')?.addEventListener('click', handleCheckout);
+
+    // Initialize the floating chatbot widget
+    window.chatbot?.init();
+
+    // Initialize report scanner & admin dashboard listeners up front
+    window.reportScanner?.init();
+    window.adminDashboard?.initListeners();
 
     // Determine which page to show
     if (authStatus.isAuthenticated) {

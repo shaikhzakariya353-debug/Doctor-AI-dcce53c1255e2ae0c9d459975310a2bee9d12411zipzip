@@ -13,6 +13,9 @@ import authRoutes from './routes/auth.js';
 import analysisRoutes from './routes/analysis.js';
 import cartRoutes from './routes/cart.js';
 import orderRoutes from './routes/orders.js';
+import adminRoutes from './routes/admin.js';
+import chatRoutes from './routes/chat.js';
+import reportRoutes from './routes/reports.js';
 
 // Load environment variables
 dotenv.config();
@@ -106,6 +109,15 @@ app.use('/api/cart', cartRoutes);
 // Order routes
 app.use('/api/orders', orderRoutes);
 
+// Admin dashboard routes
+app.use('/api/admin', adminRoutes);
+
+// AI chatbot
+app.use('/api/chat', chatRoutes);
+
+// Report scanning
+app.use('/api/reports', reportRoutes);
+
 // ============================================
 // ERROR HANDLING
 // ============================================
@@ -156,22 +168,16 @@ const server = app.listen(PORT, HOST, () => {
     
 Server running on: http://${HOST}:${PORT}
 Environment: ${process.env.NODE_ENV || 'development'}
-Database: Supabase (${process.env.SUPABASE_URL})
+Database: Replit PostgreSQL
 
-Available endpoints:
-  GET    /api/health                   - Server health check
-  POST   /api/auth/register            - User registration
-  POST   /api/auth/login               - User login
-  POST   /api/auth/logout              - User logout
-  GET    /api/analysis/:id             - Get analysis
-  POST   /api/analysis                 - Create analysis
-  GET    /api/cart                     - Get cart items
-  POST   /api/cart                     - Add to cart
-  DELETE /api/cart/:id                 - Remove from cart
-  PUT    /api/cart/:id                 - Update cart item
-  GET    /api/orders                   - Get user orders
-  POST   /api/orders                   - Create order
-  GET    /api/orders/:id               - Get order details
+Endpoints:
+  /api/auth        - register, login, /admin/login, profile
+  /api/analysis    - symptom analyses
+  /api/cart        - shopping cart
+  /api/orders      - orders
+  /api/admin       - admin dashboard (admin-only)
+  /api/chat        - AI doctor chatbot
+  /api/reports     - medical report scanner
 `);
 });
 
