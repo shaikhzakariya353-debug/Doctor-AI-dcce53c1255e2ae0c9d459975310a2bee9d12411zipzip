@@ -1226,6 +1226,159 @@ async function placeOrderFromForm(e) {
 /**
  * Populate the confirmation page with the latest order's details.
  */
+/**
+ * Fetch the logged-in user's orders and render them on the My Orders page,
+ * with a status timeline so they can track progress.
+ */
+async function loadUserOrders() {
+    const list = document.getElementById('ordersList');
+    if (!list) return;
+    list.innerHTML = '<div class="empty-state"><em>Loading your orders…</em></div>';
+
+    const token = (typeof authManager !== 'undefined') ? authManager.getToken() : null;
+    if (!token) {
+        list.innerHTML = '<div class="empty-state"><em>Please log in to view your orders.</em></div>';
+        return;
+    }
+
+    try {
+        const resp = await fetch('/api/orders', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+
+        const orders = data.orders || [];
+        if (orders.length === 0) {
+            list.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">📭</div>
+                    <p>You haven't placed any orders yet.</p>
+                    <button class="btn btn--primary" onclick="router.navigate('symptoms')">Start an analysis</button>
+                </div>`;
+            return;
+        }
+
+        const STAGES = ['pending', 'confirmed', 'shipped', 'delivered'];
+        const STAGE_LABELS = {
+            pending: 'Order Placed',
+            confirmed: 'Confirmed',
+            shipped: 'Shipped',
+            delivered: 'Delivered'
+        };
+        const STAGE_ICONS = {
+            pending: '📝',
+            confirmed: '✅',
+            shipped: '🚚',
+            delivered: '📦'
+        };
+
+        list.innerHTML = orders.map(o => {
+            const cancelled = o.status === 'cancelled';
+            const currentIdx = cancelled ? -1 : STAGES.indexOf(o.status);
+            const eta = o.estimatedDelivery ? new Date(o.estimatedDelivery)
+                                            : new Date(Date.now() + 5 * 86400000);
+            const placed = new Date(o.createdAt).toLocaleString('en-IN', {
+                day: 'numeric', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+
+            const timeline = cancelled
+                ? `<div class="track-cancelled">❌ This order was cancelled.</div>`
+                : `
+                <div class="track-timeline">
+                    ${STAGES.map((stage, idx) => {
+                        const reached = idx <= currentIdx;
+                        const active = idx === currentIdx;
+                        return `
+                            <div class="track-step ${reached ? 'done' : ''} ${active ? 'active' : ''}">
+                                <div class="track-dot">${reached ? STAGE_ICONS[stage] : idx + 1}</div>
+                                <div class="track-label">${STAGE_LABELS[stage]}</div>
+                            </div>
+                            ${idx < STAGES.length - 1
+                                ? `<div class="track-line ${idx < currentIdx ? 'done' : ''}"></div>`
+                                : ''}
+                        `;
+                    }).join('')}
+                </div>`;
+
+            return `
+                <div class="order-card" data-order-id="${o.id}">
+                    <div class="order-card-head">
+                        <div>
+                            <div class="order-no">${o.orderNumber || ('#' + String(o.id).slice(0,8))}</div>
+                            <div class="order-meta">Placed ${placed}</div>
+                        </div>
+                        <div class="order-card-right">
+                            <div class="order-total">₹${o.totalAmount}</div>
+                            <span class="status-pill status-${o.status}">${o.status}</span>
+                        </div>
+                    </div>
+
+                    ${timeline}
+
+                    <div class="order-card-foot">
+                        <div>
+                            <strong>📍 Delivery:</strong>
+                            <span class="muted">${o.deliveryAddress || '—'}</span>
+                        </div>
+                        <div>
+                            <strong>📅 ETA:</strong>
+                            <span class="muted">${eta.toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' })}</span>
+                        </div>
+                        <button class="btn btn--sm btn--secondary view-my-items" data-order-id="${o.id}">
+                            View items
+                        </button>
+                    </div>
+
+                    <div class="order-items-inline hidden" data-items-for="${o.id}">
+                        <em>Loading items…</em>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // Wire "view items" toggles for each order
+        list.querySelectorAll('.view-my-items').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.dataset.orderId;
+                const box = list.querySelector(`.order-items-inline[data-items-for="${id}"]`);
+                if (!box) return;
+                if (!box.classList.contains('hidden')) {
+                    box.classList.add('hidden');
+                    btn.textContent = 'View items';
+                    return;
+                }
+                box.classList.remove('hidden');
+                btn.textContent = 'Hide items';
+                try {
+                    const r = await fetch(`/api/orders/${id}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const d = await r.json();
+                    if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+                    const items = d.order.items || [];
+                    box.innerHTML = items.length === 0
+                        ? '<em>No items</em>'
+                        : items.map(i =>
+                            `<div class="order-item-line">
+                                <span>${i.medicineName}</span>
+                                <span>× ${i.quantity}</span>
+                                <span>₹${i.pricePerUnit}</span>
+                                <span><strong>₹${i.subtotal}</strong></span>
+                            </div>`
+                        ).join('');
+                } catch (err) {
+                    box.innerHTML = `<em style="color:#c33">${err.message}</em>`;
+                }
+            });
+        });
+    } catch (err) {
+        console.error('Failed to load orders:', err);
+        list.innerHTML = `<div class="empty-state"><em style="color:#c33">Failed to load orders: ${err.message}</em></div>`;
+    }
+}
+
 function renderConfirmation(order) {
     const summary = document.getElementById('orderSummary');
     if (summary) {
@@ -1317,9 +1470,23 @@ async function initializeApp() {
     // Initialize checkout button
     document.getElementById('checkoutBtn')?.addEventListener('click', handleCheckout);
 
-    // Expose checkout/cart init to the router (used when navigating)
+    // Confirmation page action buttons
+    document.getElementById('newOrderBtn')?.addEventListener('click', () => {
+        handleNewAnalysis();
+    });
+    document.getElementById('trackOrderBtn')?.addEventListener('click', () => {
+        router.navigate('orders');
+    });
+
+    // Navbar "My Orders" button
+    document.getElementById('ordersBtn')?.addEventListener('click', () => {
+        router.navigate('orders');
+    });
+
+    // Expose checkout/cart/orders init to the router (used when navigating)
     window.initializeCheckoutPage = initializeCheckoutPage;
     window.displayCart = displayCart;
+    window.loadUserOrders = loadUserOrders;
 
     // Sync the navbar cart count from the persisted cart on load
     saveCartToStorage();

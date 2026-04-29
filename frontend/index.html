@@ -20,6 +20,7 @@
                     <div id="authNav" class="nav-group hidden">
                         <button id="symptomsBtn" class="nav-btn active">Symptoms</button>
                         <button id="reportsBtn" class="nav-btn">📄 Scan Report</button>
+                        <button id="ordersBtn" class="nav-btn">📦 My Orders</button>
                         <button id="cartBtn" class="nav-btn">
                             Cart <span id="cartCount" class="cart-count">0</span>
                         </button>
@@ -467,12 +468,25 @@
 
                 <div class="confirmation-actions">
                     <button id="newOrderBtn" class="btn btn--primary">
-                        New Analysis
+                        🩺 New Analysis
                     </button>
                     <button id="trackOrderBtn" class="btn btn--secondary">
-                        Track Order
+                        📦 Track Order
                     </button>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- My Orders / Track Order Page -->
+    <section id="ordersPage" class="page">
+        <div class="container">
+            <div class="page-header">
+                <h2>📦 My Orders</h2>
+                <p class="page-subtitle">Track the status of every order you've placed.</p>
+            </div>
+            <div id="ordersList" class="orders-list">
+                <div class="empty-state"><em>Loading your orders…</em></div>
             </div>
         </div>
     </section>

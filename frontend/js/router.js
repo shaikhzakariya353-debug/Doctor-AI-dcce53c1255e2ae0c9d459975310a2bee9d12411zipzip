@@ -17,6 +17,7 @@ class Router {
             checkout: 'checkoutPage',
             confirmation: 'confirmationPage',
             reports: 'reportsPage',
+            orders: 'ordersPage',
             admin: 'adminPage'
         };
     }
@@ -26,7 +27,7 @@ class Router {
      */
     async navigate(pageName) {
         // Check if page requires authentication
-        const protectedPages = ['symptoms', 'results', 'cart', 'checkout', 'confirmation', 'reports'];
+        const protectedPages = ['symptoms', 'results', 'cart', 'checkout', 'confirmation', 'reports', 'orders'];
         const adminPages = ['admin'];
 
         if (protectedPages.includes(pageName)) {
@@ -146,6 +147,11 @@ class Router {
                 break;
             case 'reports':
                 window.reportScanner?.init();
+                break;
+            case 'orders':
+                if (typeof window.loadUserOrders === 'function') {
+                    window.loadUserOrders();
+                }
                 break;
             case 'admin':
                 window.adminDashboard?.initListeners();
