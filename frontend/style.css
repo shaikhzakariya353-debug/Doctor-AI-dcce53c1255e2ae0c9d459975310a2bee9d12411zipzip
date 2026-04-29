@@ -2561,7 +2561,7 @@ body {
       rgba(225, 240, 255, 0.92) 50%,
       rgba(207, 232, 255, 0.92) 100%),
     /* blurred doctor / healthcare hero */
-    url('https://images.unsplash.com/photo-1631815589968-fdb09a223b1e?auto=format&fit=crop&w=2000&q=80')
+    url('https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=2000&q=80')
       center/cover no-repeat fixed,
     var(--med-bg-soft);
   background-attachment: scroll, fixed, fixed;
