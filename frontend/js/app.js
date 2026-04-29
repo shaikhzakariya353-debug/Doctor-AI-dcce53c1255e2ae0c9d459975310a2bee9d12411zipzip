@@ -1092,9 +1092,11 @@ function initializeCheckoutPage() {
 }
 
 /**
- * Validate the form, place the order, clear the cart, navigate to confirmation.
+ * Validate the form, place the order in the database (so it shows up in
+ * the admin dashboard with revenue), clear the cart, navigate to
+ * confirmation.
  */
-function placeOrderFromForm(e) {
+async function placeOrderFromForm(e) {
     e.preventDefault();
 
     const fullName = document.getElementById('checkoutFullName')?.value.trim();
@@ -1112,23 +1114,73 @@ function placeOrderFromForm(e) {
         helpers.showToast('Your cart is empty.', 'error'); return;
     }
 
-    const totalAmount = appState.cart.reduce((s, i) => s + i.quantity * 100, 0);
-    const order = {
-        id: Date.now(),
-        items: [...appState.cart],
-        totalAmount,
-        status: 'pending',
-        delivery: { fullName, address, phone },
-        paymentMethod: 'cod',
-        createdAt: new Date().toISOString()
-    };
-    appState.orders.push(order);
+    const submitBtn = e.target?.querySelector('button[type="submit"]');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Placing order...'; }
 
-    // Save the delivery info for next time, then clear the cart
+    const totalAmount = appState.cart.reduce((s, i) => s + i.quantity * 100, 0);
+
+    // Save the delivery info for next time
     try {
         localStorage.setItem(CHECKOUT_STORAGE_KEY, JSON.stringify({ fullName, address, phone }));
     } catch {}
 
+    let savedOrder = null;
+    const token = (typeof authManager !== 'undefined') ? authManager.getToken() : null;
+
+    if (token) {
+        // Send the order to the backend so it lands in the orders table and
+        // shows up in the admin dashboard's "Orders" + "Revenue" stats.
+        try {
+            const resp = await fetch('/api/orders', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    fullName,
+                    deliveryAddress: address,
+                    phone,
+                    items: appState.cart.map(i => ({
+                        medicine_name: i.name,
+                        dosage: i.dosage || '',
+                        quantity: i.quantity,
+                        price_per_unit: 100
+                    }))
+                })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                throw new Error(data.error || data.message || `HTTP ${resp.status}`);
+            }
+            savedOrder = data.order;
+        } catch (err) {
+            console.error('Failed to save order to backend:', err);
+            helpers.showToast(`Order could not be saved: ${err.message}`, 'error');
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Place Order'; }
+            return;
+        }
+    } else {
+        helpers.showToast('Please log in to place a real order.', 'error');
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Place Order'; }
+        return;
+    }
+
+    // Build a normalized order object for the confirmation page
+    const order = {
+        id: savedOrder?.id || Date.now(),
+        orderNumber: savedOrder?.orderNumber,
+        items: appState.cart.map(i => ({ name: i.name, quantity: i.quantity })),
+        totalAmount: savedOrder?.totalAmount ?? totalAmount,
+        status: savedOrder?.status || 'pending',
+        delivery: { fullName, address, phone },
+        paymentMethod: 'cod',
+        createdAt: savedOrder?.createdAt || new Date().toISOString(),
+        estimatedDelivery: savedOrder?.estimatedDelivery
+    };
+    appState.orders.push(order);
+
+    // Clear the cart
     appState.cart = [];
     saveCartToStorage();
 
@@ -1148,9 +1200,10 @@ function renderConfirmation(order) {
         const itemsHtml = order.items.map(i =>
             `<div class="summary-row"><span>${i.name} × ${i.quantity}</span><span>₹${i.quantity * 100}</span></div>`
         ).join('');
+        const idLabel = order.orderNumber || ('#' + String(order.id).slice(0, 8));
         summary.innerHTML = `
             <div class="confirm-block">
-                <strong>Order ID:</strong> #${order.id}
+                <strong>Order ID:</strong> ${idLabel}
             </div>
             <div class="confirm-block">
                 <strong>Deliver to:</strong><br>
@@ -1170,8 +1223,9 @@ function renderConfirmation(order) {
     }
     const dateEl = document.getElementById('deliveryDate');
     if (dateEl) {
-        const eta = new Date();
-        eta.setDate(eta.getDate() + 3);
+        const eta = order.estimatedDelivery ? new Date(order.estimatedDelivery) : (() => {
+            const d = new Date(); d.setDate(d.getDate() + 5); return d;
+        })();
         dateEl.textContent = eta.toLocaleDateString('en-IN', {
             weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
         });

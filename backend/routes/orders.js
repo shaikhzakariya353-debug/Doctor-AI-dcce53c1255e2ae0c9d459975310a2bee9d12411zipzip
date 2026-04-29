@@ -99,7 +99,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
 
 router.post('/', authenticateToken, async (req, res) => {
     try {
-        const { deliveryAddress, phone } = req.body;
+        const { deliveryAddress, phone, fullName, items: bodyItems } = req.body;
 
         // Validate input
         if (!deliveryAddress || !phone) {
@@ -116,8 +116,19 @@ router.post('/', authenticateToken, async (req, res) => {
             });
         }
 
-        // Get cart items
-        const cartItems = await getCartItems(req.userId);
+        // Prefer items sent in the request body (client-side cart in
+        // localStorage). Fall back to the persisted DB cart otherwise.
+        let cartItems;
+        if (Array.isArray(bodyItems) && bodyItems.length > 0) {
+            cartItems = bodyItems.map(it => ({
+                medicine_name: it.medicine_name || it.name || 'Medicine',
+                dosage: it.dosage || '',
+                quantity: Math.max(1, parseInt(it.quantity) || 1),
+                price_per_unit: Number(it.price_per_unit ?? it.price ?? 100)
+            }));
+        } else {
+            cartItems = await getCartItems(req.userId);
+        }
 
         if (cartItems.length === 0) {
             return res.status(HTTP_STATUS.BAD_REQUEST).json({
@@ -168,8 +179,8 @@ router.post('/', authenticateToken, async (req, res) => {
 
         await createOrderItems(orderItemsData);
 
-        // Clear cart
-        await clearCart(req.userId);
+        // Clear server-side cart (no-op if it was already empty / client-only)
+        try { await clearCart(req.userId); } catch {}
 
         res.status(HTTP_STATUS.CREATED).json({
             message: SUCCESS_MESSAGES.ORDER_PLACED,

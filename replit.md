@@ -106,9 +106,8 @@ These are layered on top of the original symptom analyzer:
 
 ## Cart & Checkout flow
 
-The cart and checkout pages live entirely in the browser; orders are
-in-memory only (admin dashboard reads orders from the DB once that endpoint
-is wired to real persistence — out of scope for this iteration).
+The cart lives in `localStorage`; orders are persisted in the `orders` /
+`order_items` tables so they show up in the admin dashboard with revenue.
 
 1. **Add to Cart** (`addMedicineToCart` in `frontend/js/app.js`)
    - Pushes/updates the item in `appState.cart`.
@@ -125,8 +124,19 @@ is wired to real persistence — out of scope for this iteration).
      Phone Number (10 digits), pre-filled from the user account or the last
      checkout (key `aiDoctorCheckoutInfo`).
 4. **Place Order** (`placeOrderFromForm`)
-   - Validates the form, builds the order, saves the delivery info for next
-     time, **clears the cart**, renders the confirmation page, navigates.
+   - Validates the form, then `POST /api/orders` with delivery info and
+     the cart items in the request body. The backend writes a row to
+     `orders` (with `total_amount`, `status='pending'`, `payment_method='cod'`,
+     a `5–7 day` estimated delivery date) plus one `order_items` row per
+     line item.
+   - On success: saves delivery info, **clears the cart**, renders the
+     confirmation page using the server's order number + ETA, and navigates.
+   - The order now appears immediately in the **admin dashboard** under
+     "Orders" and contributes to "Revenue" (`SUM(total_amount)` over all
+     non-cancelled orders).
+   - The POST endpoint accepts `items` in the request body (preferred,
+     localStorage cart) and falls back to the DB `cart_items` table if no
+     items are sent.
 
 Cross-module bridges: `displayCart` and `initializeCheckoutPage` are exposed
 on `window` from `app.js` so the ES-module `router.js` can call them.
