@@ -99,7 +99,8 @@ router.get('/:id', authenticateToken, async (req, res) => {
 
 router.post('/', authenticateToken, async (req, res) => {
     try {
-        const { deliveryAddress, phone, fullName, items: bodyItems } = req.body;
+        const { deliveryAddress, phone, fullName, items: bodyItems, paymentMethod } = req.body;
+        const payment = (paymentMethod === 'card') ? 'card' : 'cod';
 
         // Validate input
         if (!deliveryAddress || !phone) {
@@ -163,7 +164,7 @@ router.post('/', authenticateToken, async (req, res) => {
             phone: phone.trim(),
             total_amount: totalAmount,
             status: 'pending',
-            payment_method: 'cod',
+            payment_method: payment,
             estimated_delivery: estimatedDelivery.toISOString().split('T')[0]
         });
 
@@ -189,6 +190,7 @@ router.post('/', authenticateToken, async (req, res) => {
                 orderNumber: order.order_number,
                 totalAmount: order.total_amount,
                 status: order.status,
+                paymentMethod: order.payment_method,
                 estimatedDelivery: order.estimated_delivery,
                 deliveryAddress: order.delivery_address,
                 createdAt: order.created_at,

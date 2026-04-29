@@ -158,21 +158,42 @@ class AdminDashboard {
         const tbody = document.getElementById('adminOrdersBody');
         if (!tbody) return;
         const STATUSES = ['pending','confirmed','shipped','delivered','cancelled'];
-        tbody.innerHTML = orders.map(o => `
-            <tr>
-                <td>${escape((o.id || '').slice(0,8))}</td>
-                <td>${escape(o.user_email || '—')}</td>
-                <td>₹${escape(o.total_amount)}</td>
-                <td><span class="status-pill status-${escape(o.status)}">${escape(o.status)}</span></td>
-                <td>${new Date(o.created_at).toLocaleDateString()}</td>
-                <td>
-                    <select data-order-id="${escape(o.id)}" class="status-select">
-                        ${STATUSES.map(s => `<option value="${s}" ${s===o.status?'selected':''}>${s}</option>`).join('')}
-                    </select>
-                </td>
-            </tr>
-        `).join('') || `<tr><td colspan="6" style="text-align:center"><em>No orders yet</em></td></tr>`;
+        const COLS = 9;
 
+        tbody.innerHTML = orders.map(o => {
+            const orderNo = o.order_number || ('#' + (o.id || '').slice(0, 8));
+            const customer = o.user_full_name
+                ? `<strong>${escape(o.user_full_name)}</strong><br><small>${escape(o.user_email || '')}</small>`
+                : escape(o.user_email || '—');
+            const payIcon = o.payment_method === 'card' ? '💳 Card' : '💰 COD';
+            return `
+                <tr class="order-row" data-order-id="${escape(o.id)}">
+                    <td>${escape(orderNo)}</td>
+                    <td>${customer}</td>
+                    <td>${escape(o.phone || '—')}</td>
+                    <td>
+                        <button class="btn btn--sm btn--secondary view-items-btn"
+                                data-order-id="${escape(o.id)}">View items</button>
+                    </td>
+                    <td><strong>₹${escape(o.total_amount)}</strong></td>
+                    <td>${payIcon}</td>
+                    <td><span class="status-pill status-${escape(o.status)}">${escape(o.status)}</span></td>
+                    <td>${new Date(o.created_at).toLocaleString()}</td>
+                    <td>
+                        <select data-order-id="${escape(o.id)}" class="status-select">
+                            ${STATUSES.map(s => `<option value="${s}" ${s===o.status?'selected':''}>${s}</option>`).join('')}
+                        </select>
+                    </td>
+                </tr>
+                <tr class="order-items-row hidden" data-items-for="${escape(o.id)}">
+                    <td colspan="${COLS}" class="order-items-cell">
+                        <em>Loading items…</em>
+                    </td>
+                </tr>
+            `;
+        }).join('') || `<tr><td colspan="${COLS}" style="text-align:center"><em>No orders yet</em></td></tr>`;
+
+        // Wire status update dropdowns
         tbody.querySelectorAll('.status-select').forEach(sel => {
             sel.addEventListener('change', async () => {
                 const id = sel.dataset.orderId;
@@ -186,6 +207,48 @@ class AdminDashboard {
                     this.loadStats();
                 } catch (err) {
                     helpers.showToast(err.message, 'error');
+                }
+            });
+        });
+
+        // Wire "View items" toggle — fetches items lazily and expands a row
+        tbody.querySelectorAll('.view-items-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.dataset.orderId;
+                const row = tbody.querySelector(`[data-items-for="${id}"]`);
+                if (!row) return;
+                const cell = row.querySelector('.order-items-cell');
+                const isHidden = row.classList.contains('hidden');
+                if (!isHidden) {
+                    row.classList.add('hidden');
+                    btn.textContent = 'View items';
+                    return;
+                }
+                row.classList.remove('hidden');
+                btn.textContent = 'Hide items';
+                try {
+                    const { items } = await adminFetch(`/api/admin/orders/${id}/items`);
+                    if (!items || items.length === 0) {
+                        cell.innerHTML = '<em>No items</em>';
+                        return;
+                    }
+                    cell.innerHTML = `
+                        <div class="order-items-list">
+                            <div class="order-items-header">
+                                <span>Medicine</span><span>Qty</span><span>Price</span><span>Subtotal</span>
+                            </div>
+                            ${items.map(it => `
+                                <div class="order-item-line">
+                                    <span>${escape(it.medicine_name)}${it.dosage ? ` <small>(${escape(it.dosage)})</small>` : ''}</span>
+                                    <span>× ${escape(it.quantity)}</span>
+                                    <span>₹${escape(it.price_per_unit)}</span>
+                                    <span><strong>₹${escape(it.subtotal)}</strong></span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                } catch (err) {
+                    cell.innerHTML = `<em style="color:#c33">${escape(err.message)}</em>`;
                 }
             });
         });

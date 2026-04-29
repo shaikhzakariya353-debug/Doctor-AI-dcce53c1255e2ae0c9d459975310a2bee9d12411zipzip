@@ -1089,6 +1089,20 @@ function initializeCheckoutPage() {
         form.addEventListener('submit', placeOrderFromForm);
         form.dataset.bound = '1';
     }
+
+    // Toggle card-details panel based on payment method
+    const cardBox = document.getElementById('cardDetails');
+    const updateCardVisibility = () => {
+        const selected = document.querySelector('input[name="payment"]:checked')?.value;
+        if (cardBox) cardBox.classList.toggle('hidden', selected !== 'card');
+    };
+    document.querySelectorAll('input[name="payment"]').forEach(r => {
+        if (!r.dataset.bound) {
+            r.addEventListener('change', updateCardVisibility);
+            r.dataset.bound = '1';
+        }
+    });
+    updateCardVisibility();
 }
 
 /**
@@ -1112,6 +1126,23 @@ async function placeOrderFromForm(e) {
     }
     if (appState.cart.length === 0) {
         helpers.showToast('Your cart is empty.', 'error'); return;
+    }
+
+    // Payment method
+    const paymentMethod = document.querySelector('input[name="payment"]:checked')?.value || 'cod';
+    if (paymentMethod === 'card') {
+        const num = (document.getElementById('cardNumber')?.value || '').replace(/\s+/g, '');
+        const exp = document.getElementById('cardExpiry')?.value.trim();
+        const cvv = document.getElementById('cardCvv')?.value.trim();
+        if (!/^[0-9]{12,19}$/.test(num)) {
+            helpers.showToast('Please enter a valid card number.', 'error'); return;
+        }
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(exp || '')) {
+            helpers.showToast('Card expiry must be in MM/YY format.', 'error'); return;
+        }
+        if (!/^[0-9]{3,4}$/.test(cvv || '')) {
+            helpers.showToast('Please enter a valid CVV.', 'error'); return;
+        }
     }
 
     const submitBtn = e.target?.querySelector('button[type="submit"]');
@@ -1141,6 +1172,7 @@ async function placeOrderFromForm(e) {
                     fullName,
                     deliveryAddress: address,
                     phone,
+                    paymentMethod,
                     items: appState.cart.map(i => ({
                         medicine_name: i.name,
                         dosage: i.dosage || '',
@@ -1174,7 +1206,7 @@ async function placeOrderFromForm(e) {
         totalAmount: savedOrder?.totalAmount ?? totalAmount,
         status: savedOrder?.status || 'pending',
         delivery: { fullName, address, phone },
-        paymentMethod: 'cod',
+        paymentMethod: savedOrder?.paymentMethod || paymentMethod,
         createdAt: savedOrder?.createdAt || new Date().toISOString(),
         estimatedDelivery: savedOrder?.estimatedDelivery
     };
@@ -1201,6 +1233,8 @@ function renderConfirmation(order) {
             `<div class="summary-row"><span>${i.name} × ${i.quantity}</span><span>₹${i.quantity * 100}</span></div>`
         ).join('');
         const idLabel = order.orderNumber || ('#' + String(order.id).slice(0, 8));
+        const payLabel = order.paymentMethod === 'card' ? 'Card' : 'Cash on Delivery';
+        const payIcon = order.paymentMethod === 'card' ? '💳' : '💰';
         summary.innerHTML = `
             <div class="confirm-block">
                 <strong>Order ID:</strong> ${idLabel}
@@ -1212,10 +1246,13 @@ function renderConfirmation(order) {
                 📞 ${order.delivery.phone}
             </div>
             <div class="confirm-block">
+                <strong>Payment:</strong> ${payIcon} ${payLabel}
+            </div>
+            <div class="confirm-block">
                 <strong>Items:</strong>
                 ${itemsHtml}
                 <div class="summary-row total">
-                    <span>Total (COD):</span>
+                    <span>Total:</span>
                     <span>₹${order.totalAmount}</span>
                 </div>
             </div>

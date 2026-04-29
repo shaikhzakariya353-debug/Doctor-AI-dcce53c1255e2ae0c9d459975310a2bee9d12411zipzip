@@ -2889,3 +2889,55 @@ body::before {
 
 /* Toast better visibility on the medical theme */
 .toast { box-shadow: var(--med-shadow); }
+
+/* ============================================
+   CHECKOUT: Card payment fields
+   ============================================ */
+.card-details {
+  margin-top: var(--space-12);
+  padding: var(--space-16);
+  background: white;
+  border: 1px dashed var(--med-border);
+  border-radius: 10px;
+}
+.card-details .form-group { margin-bottom: var(--space-12); }
+.card-details .form-group:last-of-type { margin-bottom: 0; }
+.card-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+}
+.payment-option:has(input:checked) {
+  background: rgba(30, 136, 229, 0.10);
+  border-color: var(--med-primary);
+}
+
+/* ============================================
+   ADMIN: Orders table — expandable line items
+   ============================================ */
+.order-items-row td { background: var(--med-bg-soft); }
+.order-items-cell { padding: var(--space-16) !important; }
+.order-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: white;
+  border: 1px solid var(--med-border);
+  border-radius: 8px;
+  padding: var(--space-12);
+}
+.order-items-header,
+.order-item-line {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.order-items-header {
+  font-weight: 700;
+  color: var(--med-primary-dark);
+  border-bottom: 2px solid var(--med-border);
+}
+.order-item-line:nth-child(odd) { background: var(--med-bg-soft); }

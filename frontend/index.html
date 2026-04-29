@@ -366,12 +366,47 @@
 
                         <div class="payment-section">
                             <h3>💳 Payment Method</h3>
-                            <div class="payment-option selected">
-                                <input type="radio" id="cod" name="payment" value="cod" checked>
-                                <label for="cod">
+
+                            <div class="payment-option">
+                                <input type="radio" id="payCod" name="payment" value="cod" checked>
+                                <label for="payCod">
                                     <span class="payment-icon">💰</span>
                                     Cash on Delivery (COD)
                                 </label>
+                            </div>
+
+                            <div class="payment-option">
+                                <input type="radio" id="payCard" name="payment" value="card">
+                                <label for="payCard">
+                                    <span class="payment-icon">💳</span>
+                                    Credit / Debit Card
+                                </label>
+                            </div>
+
+                            <!-- Card details — only shown when "Card" is selected -->
+                            <div id="cardDetails" class="card-details hidden">
+                                <div class="form-group">
+                                    <label class="form-label" for="cardNumber">Card Number *</label>
+                                    <input type="text" id="cardNumber" class="form-control"
+                                           inputmode="numeric" maxlength="19"
+                                           placeholder="1234 5678 9012 3456" autocomplete="cc-number">
+                                </div>
+                                <div class="card-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="cardExpiry">Expiry (MM/YY) *</label>
+                                        <input type="text" id="cardExpiry" class="form-control"
+                                               maxlength="5" placeholder="MM/YY" autocomplete="cc-exp">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="cardCvv">CVV *</label>
+                                        <input type="password" id="cardCvv" class="form-control"
+                                               inputmode="numeric" maxlength="4"
+                                               placeholder="•••" autocomplete="cc-csc">
+                                    </div>
+                                </div>
+                                <small class="form-help">
+                                    🔒 Demo mode — no real charges are made. Card details are not stored.
+                                </small>
                             </div>
                         </div>
 
@@ -535,7 +570,7 @@
                 <div class="admin-table-wrap">
                     <table class="admin-table">
                         <thead>
-                            <tr><th>Order #</th><th>User</th><th>Total</th><th>Status</th><th>Placed</th><th>Update</th></tr>
+                            <tr><th>Order #</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Placed</th><th>Update</th></tr>
                         </thead>
                         <tbody id="adminOrdersBody"></tbody>
                     </table>
