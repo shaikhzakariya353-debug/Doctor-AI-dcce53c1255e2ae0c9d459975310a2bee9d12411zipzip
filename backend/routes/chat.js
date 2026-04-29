@@ -2,17 +2,30 @@ import express from 'express';
 import { authenticateToken } from '../utils/token.js';
 import { HTTP_STATUS, ERROR_MESSAGES } from '../config.js';
 import { medicalKnowledge } from '../utils/medical-knowledge.js';
+import {
+    symptomSynonyms,
+    medicineSynonyms,
+    greetingPatterns,
+    goodbyePatterns,
+    emergencyPatterns,
+    detectLanguage,
+    replies
+} from '../utils/hinglish-map.js';
 
 const router = express.Router();
 
-// Detect symptom keywords in a free-text message
+// Detect symptom keywords in a free-text message (English / Hindi / Hinglish)
 function findSymptoms(text) {
     const lower = text.toLowerCase();
     const found = [];
-    for (const [key, info] of Object.entries(medicalKnowledge.symptoms)) {
-        const human = key.replace(/_/g, ' ');
-        if (lower.includes(human) || lower.includes(key) || (info.hindi && lower.includes(info.hindi.toLowerCase()))) {
-            found.push({ key, human });
+    const seen = new Set();
+
+    for (const [key, synonyms] of Object.entries(symptomSynonyms)) {
+        const hit = synonyms.find(s => lower.includes(s.toLowerCase()));
+        if (hit && !seen.has(key)) {
+            seen.add(key);
+            const info = medicalKnowledge.symptoms[key];
+            found.push({ key, human: key.replace(/_/g, ' '), hindi: info?.hindi || '' });
         }
     }
     return found;
@@ -39,57 +52,47 @@ function rankDiseases(symptomKeys) {
     return scores.sort((a, b) => b.matchScore - a.matchScore).slice(0, 3);
 }
 
-// Check for medicine queries
+// Check for medicine queries (English brand names + Hinglish/Hindi)
 function findMedicineQuery(text) {
     const lower = text.toLowerCase();
-    for (const [key, med] of Object.entries(medicalKnowledge.medicines)) {
-        if (lower.includes(key.replace(/_/g, ' ')) || lower.includes(med.name.toLowerCase())) {
-            return { key, ...med };
+    for (const [key, synonyms] of Object.entries(medicineSynonyms)) {
+        if (synonyms.some(s => lower.includes(s.toLowerCase()))) {
+            const med = medicalKnowledge.medicines[key];
+            if (med) return { key, ...med };
         }
     }
     return null;
 }
 
-// Build a doctor-style reply
+// Build a doctor-style reply, matching the language the user typed in
 function buildReply(message) {
     const text = (message || '').trim();
+    const lang = detectLanguage(text);
+    const r = replies[lang] || replies.en;
+
     if (!text) {
-        return { reply: "Hello! I'm your AI Doctor assistant. Tell me how you're feeling or describe your symptoms.", intent: 'greeting' };
+        return { reply: r.empty, intent: 'greeting', language: lang };
     }
 
-    const lower = text.toLowerCase();
-
     // Greetings
-    if (/^(hi|hello|hey|namaste|namashkar|good (morning|afternoon|evening))/i.test(text)) {
-        return {
-            reply: "Hello! 👋 I'm your AI Doctor. You can describe symptoms (e.g. \"I have fever and cough\"), ask about a medicine, or paste a medical report. What's bothering you today?",
-            intent: 'greeting'
-        };
+    if (greetingPatterns.some(p => p.test(text))) {
+        return { reply: r.greeting, intent: 'greeting', language: lang };
     }
 
     // Goodbyes
-    if (/(bye|thank you|thanks|thx)/i.test(lower)) {
-        return { reply: "Take care! 🌿 Remember to consult a real doctor for serious concerns.", intent: 'goodbye' };
+    if (goodbyePatterns.some(p => p.test(text))) {
+        return { reply: r.goodbye, intent: 'goodbye', language: lang };
     }
 
     // Emergency override
-    const emergencyWords = ['chest pain', 'cant breathe', "can't breathe", 'unconscious', 'severe bleeding', 'suicide', 'heart attack', 'stroke'];
-    if (emergencyWords.some(w => lower.includes(w))) {
-        return {
-            reply: "🚨 **This sounds serious.** Please call emergency services (108 in India / 911 in US) or go to the nearest hospital immediately. I can give general info but you need urgent in-person care.",
-            intent: 'emergency',
-            emergency: true
-        };
+    if (emergencyPatterns.some(p => p.test(text))) {
+        return { reply: r.emergency, intent: 'emergency', emergency: true, language: lang };
     }
 
     // Medicine query
     const med = findMedicineQuery(text);
     if (med) {
-        return {
-            reply: `💊 **${med.name}**\n\n• Used for: ${med.usedFor}\n• Typical dosage: ${med.dosage}\n• Common side effects: ${med.sideEffects}\n\n⚠️ Always confirm dosage with a doctor or pharmacist before taking any medicine.`,
-            intent: 'medicine',
-            medicine: med
-        };
+        return { reply: r.medicine(med), intent: 'medicine', medicine: med, language: lang };
     }
 
     // Symptom analysis
@@ -97,35 +100,31 @@ function buildReply(message) {
     if (symptoms.length > 0) {
         const symptomKeys = symptoms.map(s => s.key);
         const diseases = rankDiseases(symptomKeys);
-        const symList = symptoms.map(s => s.human).join(', ');
+        // For Hindi reply, prefer Hindi symptom names if available
+        const symList = symptoms.map(s => (lang === 'hi' && s.hindi) ? s.hindi : s.human).join(', ');
 
         if (diseases.length === 0) {
-            return {
-                reply: `I noticed these symptoms: **${symList}**.\n\nI couldn't match a specific condition. Could you tell me more — when did it start, and is anything making it worse? You can also use the Symptom Analysis page for a deeper check.`,
-                intent: 'symptom_unmatched',
-                symptoms
-            };
+            return { reply: r.unmatched(symList), intent: 'symptom_unmatched', symptoms, language: lang };
         }
 
         const top = diseases[0];
-        const meds = top.medicines.slice(0, 3).join(', ') || 'none on record';
+        const meds = top.medicines.slice(0, 3).join(', ') || 'paracetamol';
         const remedy = (top.homeRemedies && top.homeRemedies[0]) || 'rest and hydration';
+        const others = diseases.length > 1
+            ? diseases.slice(1).map(d => `${d.name} (${d.matchScore}%)`).join(', ')
+            : '';
 
-        let reply = `Based on the symptoms (**${symList}**), the most likely match is **${top.name}** (${top.matchScore}% match, ${top.severity}).\n\n`;
-        reply += `💊 Common medicines: ${meds}\n🏠 Home remedy: ${remedy}\n`;
-        if (diseases.length > 1) {
-            reply += `\nOther possibilities: ${diseases.slice(1).map(d => `${d.name} (${d.matchScore}%)`).join(', ')}.`;
-        }
-        reply += `\n\n⚠️ This is not a diagnosis — please confirm with a real doctor.`;
-
-        return { intent: 'symptom_match', symptoms, diseases, reply };
+        return {
+            intent: 'symptom_match',
+            symptoms,
+            diseases,
+            language: lang,
+            reply: r.match(symList, top, meds, remedy, others)
+        };
     }
 
     // Fallback
-    return {
-        reply: "I'm not sure I understood. Try describing what you're feeling — for example: \"I have headache and fever since yesterday\" — or ask about a specific medicine like paracetamol.",
-        intent: 'fallback'
-    };
+    return { reply: r.fallback, intent: 'fallback', language: lang };
 }
 
 // POST /api/chat — public so the chat widget works on the landing page too
