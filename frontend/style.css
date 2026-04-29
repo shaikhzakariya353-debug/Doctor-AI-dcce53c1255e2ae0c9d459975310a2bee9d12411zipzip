@@ -2530,3 +2530,362 @@ body {
   .chatbot-panel { width: calc(100vw - 30px); height: 70vh; }
   .admin-tabs { overflow-x: auto; }
 }
+
+/* ============================================
+   MEDICAL HEALTHCARE THEME
+   Soft blue + white palette with a blurred doctor
+   image for a modern, trustworthy healthcare look.
+   ============================================ */
+
+:root {
+  --med-primary: #1e88e5;        /* trustworthy blue */
+  --med-primary-dark: #1565c0;
+  --med-accent: #00acc1;         /* soft teal accent */
+  --med-bg-soft: #f4f9ff;        /* very light blue */
+  --med-card: rgba(255, 255, 255, 0.92);
+  --med-text: #0f2741;
+  --med-text-soft: #4a6175;
+  --med-border: rgba(30, 136, 229, 0.18);
+  --med-shadow: 0 10px 30px rgba(21, 101, 192, 0.10);
+  --med-shadow-strong: 0 14px 40px rgba(21, 101, 192, 0.18);
+}
+
+/* Body — layered blurred doctor image + soft blue overlay */
+body {
+  min-height: 100vh;
+  color: var(--med-text);
+  background:
+    /* readable gradient overlay */
+    linear-gradient(135deg,
+      rgba(244, 249, 255, 0.92) 0%,
+      rgba(225, 240, 255, 0.92) 50%,
+      rgba(207, 232, 255, 0.92) 100%),
+    /* blurred doctor / healthcare hero */
+    url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=2000&q=80')
+      center/cover no-repeat fixed,
+    var(--med-bg-soft);
+  background-attachment: scroll, fixed, fixed;
+}
+
+/* Subtle decorative cross / pulse pattern over the entire viewport */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 10% 20%, rgba(30,136,229,0.06) 0, transparent 35%),
+    radial-gradient(circle at 90% 80%, rgba(0,172,193,0.06) 0, transparent 40%);
+  filter: blur(2px);
+}
+
+/* Header — frosted glass with deep medical blue */
+.header {
+  background: linear-gradient(135deg, rgba(21, 101, 192, 0.96), rgba(30, 136, 229, 0.96));
+  backdrop-filter: saturate(140%) blur(8px);
+  -webkit-backdrop-filter: saturate(140%) blur(8px);
+  color: white;
+  box-shadow: 0 4px 18px rgba(21, 101, 192, 0.20);
+}
+.header .logo,
+.header .nav-btn,
+.header .user-greeting {
+  color: #ffffff;
+}
+.header .nav-btn { color: rgba(255,255,255,0.92); }
+.header .nav-btn:hover { background: rgba(255,255,255,0.14); }
+
+/* Hero */
+.landing-hero .hero-title,
+.landing-hero .hero-subtitle {
+  color: var(--med-primary-dark);
+  text-shadow: 0 1px 2px rgba(255,255,255,0.6);
+}
+.landing-hero .hero-description {
+  color: var(--med-text);
+  background: rgba(255,255,255,0.55);
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 12px;
+  backdrop-filter: blur(4px);
+}
+
+/* Generic page surface — frosted card */
+.page .container > .symptom-container,
+.page .container > .results-container,
+.page .container > .cart-container,
+.page .container > .checkout-container,
+.page .container > .confirmation-container,
+.page .container > .report-scan-container,
+.report-scan-container,
+.feature-card,
+.medicine-card,
+.diagnosis-card,
+.remedy-item {
+  background: var(--med-card);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid var(--med-border);
+  box-shadow: var(--med-shadow);
+  border-radius: 16px;
+  color: var(--med-text);
+}
+
+.page-header h2,
+.symptom-container h2,
+.cart-container h2,
+.checkout-container h2,
+.confirmation-container h2 {
+  color: var(--med-primary-dark);
+}
+.page-subtitle {
+  color: var(--med-text-soft);
+}
+
+/* Buttons — medical blue */
+.btn--primary {
+  background: linear-gradient(135deg, var(--med-primary), var(--med-primary-dark));
+  border: none;
+  color: white;
+  box-shadow: 0 6px 16px rgba(21, 101, 192, 0.25);
+}
+.btn--primary:hover {
+  background: linear-gradient(135deg, var(--med-primary-dark), #0d47a1);
+  transform: translateY(-1px);
+}
+.btn--secondary {
+  background: rgba(255,255,255,0.85);
+  color: var(--med-primary-dark);
+  border: 1px solid var(--med-border);
+}
+.btn--secondary:hover { background: white; }
+
+/* Form controls inside the medical theme */
+.form-control {
+  background: white;
+  border: 1px solid var(--med-border);
+  color: var(--med-text);
+  border-radius: 8px;
+}
+.form-control:focus {
+  border-color: var(--med-primary);
+  box-shadow: 0 0 0 3px rgba(30,136,229,0.18);
+  outline: none;
+}
+.form-label { color: var(--med-text); font-weight: 600; }
+.form-help { color: var(--med-text-soft); }
+
+/* Modals — slightly stronger overlay */
+.modal-overlay {
+  background: rgba(15, 39, 65, 0.55);
+  backdrop-filter: blur(4px);
+}
+.modal-content {
+  background: white;
+  border-radius: 16px;
+  box-shadow: var(--med-shadow-strong);
+  color: var(--med-text);
+}
+
+/* ============================================
+   CART PAGE
+   ============================================ */
+.cart-container { padding: var(--space-32); }
+.cart-items { display: flex; flex-direction: column; gap: var(--space-12); margin: var(--space-24) 0; }
+.cart-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: var(--space-16);
+  background: white;
+  border: 1px solid var(--med-border);
+  border-radius: 12px;
+  padding: var(--space-16);
+  box-shadow: 0 2px 6px rgba(21,101,192,0.06);
+}
+.cart-item-info h4 {
+  margin: 0;
+  color: var(--med-primary-dark);
+  font-size: var(--font-size-lg);
+}
+.cart-item-info p { margin: 4px 0 0; color: var(--med-text-soft); }
+.cart-item-qty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--med-bg-soft);
+  border-radius: 8px;
+  padding: 4px;
+}
+.qty-btn {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--med-border);
+  background: white;
+  color: var(--med-primary-dark);
+  cursor: pointer;
+  font-weight: bold;
+}
+.qty-btn:hover { background: var(--med-primary); color: white; }
+.qty-display { min-width: 24px; text-align: center; font-weight: 600; }
+.remove-cart-btn {
+  background: rgba(220, 53, 69, 0.1);
+  color: #dc3545;
+  border: 1px solid rgba(220, 53, 69, 0.3);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.remove-cart-btn:hover { background: #dc3545; color: white; }
+
+.cart-summary {
+  background: linear-gradient(135deg, rgba(30,136,229,0.08), rgba(0,172,193,0.08));
+  border: 1px solid var(--med-border);
+  border-radius: 12px;
+  padding: var(--space-20);
+  margin-top: var(--space-16);
+}
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+.summary-row.total {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  color: var(--med-primary-dark);
+  border-top: 2px solid var(--med-border);
+  margin-top: 8px;
+  padding-top: 12px;
+}
+
+.empty-cart {
+  text-align: center;
+  padding: var(--space-32);
+  color: var(--med-text-soft);
+}
+.empty-cart .empty-icon { font-size: 64px; }
+
+/* ============================================
+   CHECKOUT PAGE
+   ============================================ */
+.checkout-container { padding: var(--space-32); }
+.checkout-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-24);
+  margin-top: var(--space-24);
+}
+.checkout-form,
+.order-summary {
+  padding: var(--space-24);
+  border-radius: 14px;
+}
+.info-card {
+  background: white;
+  border: 1px solid var(--med-border);
+  box-shadow: 0 4px 14px rgba(21,101,192,0.08);
+}
+.checkout-form h3,
+.order-summary h3 {
+  color: var(--med-primary-dark);
+  margin-top: 0;
+  margin-bottom: var(--space-16);
+  border-bottom: 2px solid var(--med-border);
+  padding-bottom: 8px;
+}
+.checkout-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: var(--space-16);
+}
+.checkout-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--med-bg-soft);
+  border-radius: 8px;
+  align-items: center;
+}
+.checkout-item-name { color: var(--med-text); font-weight: 500; }
+.checkout-item-qty { color: var(--med-text-soft); }
+.checkout-item-line { color: var(--med-primary-dark); font-weight: 600; }
+.checkout-summary {
+  border-top: 2px solid var(--med-border);
+  padding-top: var(--space-16);
+}
+.payment-section { margin-top: var(--space-16); }
+.payment-option {
+  background: var(--med-bg-soft);
+  border: 1px solid var(--med-border);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.payment-option label {
+  display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1;
+  color: var(--med-text); font-weight: 500;
+}
+.payment-icon { font-size: 20px; }
+
+@media (max-width: 800px) {
+  .checkout-grid { grid-template-columns: 1fr; }
+  .cart-item { grid-template-columns: 1fr 1fr; gap: 8px; }
+}
+
+/* ============================================
+   CONFIRMATION PAGE
+   ============================================ */
+.confirmation-container { padding: var(--space-32); text-align: center; }
+.success-animation .checkmark {
+  font-size: 72px;
+  display: inline-block;
+  animation: pop-in 0.5s ease-out;
+}
+@keyframes pop-in {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.confirmation-container h2 { color: var(--med-primary-dark); }
+.order-details {
+  text-align: left;
+  background: white;
+  border: 1px solid var(--med-border);
+  border-radius: 12px;
+  padding: var(--space-24);
+  margin-top: var(--space-24);
+}
+.order-details h3 { color: var(--med-primary-dark); margin-top: 0; }
+.confirm-block {
+  padding: var(--space-12) 0;
+  border-bottom: 1px dashed var(--med-border);
+}
+.confirm-block:last-child { border-bottom: 0; }
+.delivery-estimate {
+  margin-top: var(--space-20);
+  padding: var(--space-16);
+  background: var(--med-bg-soft);
+  border-left: 4px solid var(--med-accent);
+  border-radius: 8px;
+}
+.delivery-date { color: var(--med-primary-dark); font-weight: 600; font-size: var(--font-size-lg); }
+.delivery-note { color: var(--med-text-soft); font-size: var(--font-size-sm); }
+.confirmation-actions {
+  margin-top: var(--space-24);
+  display: flex; gap: var(--space-12); justify-content: center; flex-wrap: wrap;
+}
+
+/* Make sure overlays/text in feature cards are readable too */
+.feature-card { padding: var(--space-24); text-align: center; }
+.feature-card h3 { color: var(--med-primary-dark); }
+.feature-card p { color: var(--med-text); }
+
+/* Toast better visibility on the medical theme */
+.toast { box-shadow: var(--med-shadow); }

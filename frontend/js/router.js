@@ -139,6 +139,11 @@ class Router {
             case 'cart':
                 this.initializeCartPage();
                 break;
+            case 'checkout':
+                if (typeof window.initializeCheckoutPage === 'function') {
+                    window.initializeCheckoutPage();
+                }
+                break;
             case 'reports':
                 window.reportScanner?.init();
                 break;
@@ -179,6 +184,8 @@ class Router {
      * Initialize cart page
      */
     initializeCartPage() {
+        // displayCart is exposed on window by app.js to bridge module scopes
+        const displayCart = window.displayCart || (() => {});
         console.log('Cart page initialized');
         displayCart();
     }

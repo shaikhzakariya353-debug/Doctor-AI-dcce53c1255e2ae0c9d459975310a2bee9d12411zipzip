@@ -11,10 +11,32 @@ import * as helpers from './utils/helpers.js';
 // APPLICATION STATE
 // ============================================
 
+const CART_STORAGE_KEY = 'aiDoctorCart';
+const CHECKOUT_STORAGE_KEY = 'aiDoctorCheckoutInfo';
+
+function loadCartFromStorage() {
+    try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+}
+
+function saveCartToStorage() {
+    try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(appState.cart));
+    } catch {}
+    // Sync the navbar badge whenever the cart changes
+    const navCount = document.getElementById('cartCount');
+    if (navCount) {
+        navCount.textContent = appState.cart.reduce((s, i) => s + i.quantity, 0);
+    }
+}
+
 let appState = {
     selectedSymptoms: [],
     analysisResults: null,
-    cart: [],
+    cart: loadCartFromStorage(),
     orders: [],
     medicineQuantities: {} // Track quantities for each medicine
 };
@@ -877,24 +899,24 @@ function addMedicineToCart(medicineName, price) {
         helpers.showToast(`${medicineName} (Qty: ${quantity}) added to cart! ✅`, 'success');
     }
     
+    // Persist the cart to localStorage so it survives page navigation/refresh
+    saveCartToStorage();
+
     // Reset quantity selector to 1
     appState.medicineQuantities[medicineName] = 1;
     updateMedicineQuantityDisplay(medicineName);
-    
+
     // Update cart count in navbar
     const cartItemCount = document.getElementById('cartItemCount');
     if (cartItemCount) {
         cartItemCount.textContent = appState.cart.reduce((sum, item) => sum + item.quantity, 0);
     }
-    
-    // Also update cart count in navbar when present
-    const navCartCount = document.getElementById('cartCount');
-    if (navCartCount) {
-        navCartCount.textContent = appState.cart.reduce((sum, item) => sum + item.quantity, 0);
-    }
-    
+
     // Update Review & Place Order button visibility
     updateReviewOrderButton();
+
+    // Redirect the user to the cart page so they can review and check out
+    setTimeout(() => router.navigate('cart'), 350);
 }
 
 /**
@@ -975,8 +997,10 @@ function displayCart() {
 function updateCartItemQuantity(i, c) {
     if (appState.cart[i]) {
         appState.cart[i].quantity += c;
-        if (appState.cart[i].quantity <= 0) removeFromCart(i);
-        else {
+        if (appState.cart[i].quantity <= 0) {
+            removeFromCart(i);
+        } else {
+            saveCartToStorage();
             displayCart();
             updateReviewOrderButton();
         }
@@ -987,19 +1011,171 @@ function removeFromCart(i) {
     if (appState.cart[i]) {
         const name = appState.cart[i].name;
         appState.cart.splice(i, 1);
+        saveCartToStorage();
         helpers.showToast(name + ' removed', 'info');
         displayCart();
         updateReviewOrderButton();
     }
 }
 
+/**
+ * "Proceed to Checkout" — only NAVIGATES to the checkout page.
+ * The order is NOT placed here; that happens after the form is submitted.
+ */
 function handleCheckout() {
-    if (appState.cart.length === 0) { helpers.showToast('Cart empty', 'error'); return; }
-    const order = { id: Date.now(), items: appState.cart, totalAmount: appState.cart.reduce((s,i)=>s+i.quantity*100,0), status: 'pending', createdAt: new Date().toISOString() };
+    if (appState.cart.length === 0) {
+        helpers.showToast('Your cart is empty.', 'error');
+        return;
+    }
+    router.navigate('checkout');
+}
+
+/**
+ * Render the order summary on the checkout page and pre-fill any saved
+ * delivery info from the user's last order or their account.
+ */
+function initializeCheckoutPage() {
+    if (appState.cart.length === 0) {
+        helpers.showToast('Your cart is empty.', 'info');
+        router.navigate('cart');
+        return;
+    }
+
+    const itemsBox = document.getElementById('checkoutItems');
+    const subtotalEl = document.getElementById('checkoutSubtotal');
+    const totalEl = document.getElementById('checkoutTotal');
+
+    if (itemsBox) {
+        let subtotal = 0;
+        itemsBox.innerHTML = appState.cart.map(item => {
+            const line = item.quantity * 100;
+            subtotal += line;
+            return `
+                <div class="checkout-item">
+                    <div class="checkout-item-name">${item.name}</div>
+                    <div class="checkout-item-qty">× ${item.quantity}</div>
+                    <div class="checkout-item-line">₹${line}</div>
+                </div>
+            `;
+        }).join('');
+        if (subtotalEl) subtotalEl.textContent = '₹' + subtotal;
+        if (totalEl) totalEl.textContent = '₹' + subtotal;
+    }
+
+    // Pre-fill the delivery form from the user account or previous checkout
+    const fullNameInput = document.getElementById('checkoutFullName');
+    const addressInput = document.getElementById('checkoutAddress');
+    const phoneInput = document.getElementById('checkoutPhone');
+
+    let saved = {};
+    try {
+        saved = JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY) || '{}');
+    } catch {}
+    const user = authManager.getCurrentUser() || {};
+
+    if (fullNameInput && !fullNameInput.value) {
+        fullNameInput.value = saved.fullName || user.fullName || user.username || '';
+    }
+    if (addressInput && !addressInput.value) {
+        addressInput.value = saved.address || user.address || '';
+    }
+    if (phoneInput && !phoneInput.value) {
+        phoneInput.value = saved.phone || user.phone || '';
+    }
+
+    // Wire up the form (idempotent — replace handler each time)
+    const form = document.getElementById('checkoutForm');
+    if (form && !form.dataset.bound) {
+        form.addEventListener('submit', placeOrderFromForm);
+        form.dataset.bound = '1';
+    }
+}
+
+/**
+ * Validate the form, place the order, clear the cart, navigate to confirmation.
+ */
+function placeOrderFromForm(e) {
+    e.preventDefault();
+
+    const fullName = document.getElementById('checkoutFullName')?.value.trim();
+    const address = document.getElementById('checkoutAddress')?.value.trim();
+    const phone = document.getElementById('checkoutPhone')?.value.trim();
+
+    if (!fullName) { helpers.showToast('Please enter your full name.', 'error'); return; }
+    if (!address || address.length < 10) {
+        helpers.showToast('Please enter a complete delivery address.', 'error'); return;
+    }
+    if (!/^[0-9]{10}$/.test(phone || '')) {
+        helpers.showToast('Please enter a valid 10-digit phone number.', 'error'); return;
+    }
+    if (appState.cart.length === 0) {
+        helpers.showToast('Your cart is empty.', 'error'); return;
+    }
+
+    const totalAmount = appState.cart.reduce((s, i) => s + i.quantity * 100, 0);
+    const order = {
+        id: Date.now(),
+        items: [...appState.cart],
+        totalAmount,
+        status: 'pending',
+        delivery: { fullName, address, phone },
+        paymentMethod: 'cod',
+        createdAt: new Date().toISOString()
+    };
     appState.orders.push(order);
+
+    // Save the delivery info for next time, then clear the cart
+    try {
+        localStorage.setItem(CHECKOUT_STORAGE_KEY, JSON.stringify({ fullName, address, phone }));
+    } catch {}
+
     appState.cart = [];
-    helpers.showToast('Order placed!', 'success');
+    saveCartToStorage();
+
+    // Render the confirmation page with this order
+    renderConfirmation(order);
+
+    helpers.showToast('Order placed successfully! 🎉', 'success');
     router.navigate('confirmation');
+}
+
+/**
+ * Populate the confirmation page with the latest order's details.
+ */
+function renderConfirmation(order) {
+    const summary = document.getElementById('orderSummary');
+    if (summary) {
+        const itemsHtml = order.items.map(i =>
+            `<div class="summary-row"><span>${i.name} × ${i.quantity}</span><span>₹${i.quantity * 100}</span></div>`
+        ).join('');
+        summary.innerHTML = `
+            <div class="confirm-block">
+                <strong>Order ID:</strong> #${order.id}
+            </div>
+            <div class="confirm-block">
+                <strong>Deliver to:</strong><br>
+                ${order.delivery.fullName}<br>
+                ${order.delivery.address}<br>
+                📞 ${order.delivery.phone}
+            </div>
+            <div class="confirm-block">
+                <strong>Items:</strong>
+                ${itemsHtml}
+                <div class="summary-row total">
+                    <span>Total (COD):</span>
+                    <span>₹${order.totalAmount}</span>
+                </div>
+            </div>
+        `;
+    }
+    const dateEl = document.getElementById('deliveryDate');
+    if (dateEl) {
+        const eta = new Date();
+        eta.setDate(eta.getDate() + 3);
+        dateEl.textContent = eta.toLocaleDateString('en-IN', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        });
+    }
 }
 
 /**
@@ -1049,6 +1225,13 @@ async function initializeApp() {
 
     // Initialize checkout button
     document.getElementById('checkoutBtn')?.addEventListener('click', handleCheckout);
+
+    // Expose checkout/cart init to the router (used when navigating)
+    window.initializeCheckoutPage = initializeCheckoutPage;
+    window.displayCart = displayCart;
+
+    // Sync the navbar cart count from the persisted cart on load
+    saveCartToStorage();
 
     // Initialize the floating chatbot widget
     window.chatbot?.init();

@@ -104,6 +104,47 @@ These are layered on top of the original symptom analyzer:
 - Added `is_admin BOOLEAN NOT NULL DEFAULT false` to the `users` table.
   Applied via a one-off `ALTER TABLE`; no migration tool is in use.
 
+## Cart & Checkout flow
+
+The cart and checkout pages live entirely in the browser; orders are
+in-memory only (admin dashboard reads orders from the DB once that endpoint
+is wired to real persistence — out of scope for this iteration).
+
+1. **Add to Cart** (`addMedicineToCart` in `frontend/js/app.js`)
+   - Pushes/updates the item in `appState.cart`.
+   - Persists the cart to `localStorage` under key `aiDoctorCart`.
+   - Then automatically navigates to the cart page after ~350 ms.
+2. **Cart page** (`displayCart`)
+   - Lists every saved item with quantity controls and remove button.
+   - Each mutation re-saves the cart to `localStorage` and updates the
+     navbar badge.
+   - "Proceed to Checkout" only navigates — it does **not** place an order.
+3. **Checkout page** (`initializeCheckoutPage`)
+   - Renders the order summary on the right.
+   - Renders a delivery form on the left with Full Name, Address (textarea),
+     Phone Number (10 digits), pre-filled from the user account or the last
+     checkout (key `aiDoctorCheckoutInfo`).
+4. **Place Order** (`placeOrderFromForm`)
+   - Validates the form, builds the order, saves the delivery info for next
+     time, **clears the cart**, renders the confirmation page, navigates.
+
+Cross-module bridges: `displayCart` and `initializeCheckoutPage` are exposed
+on `window` from `app.js` so the ES-module `router.js` can call them.
+
+## UI theme
+
+`frontend/style.css` ends with a "Medical Healthcare Theme" block that
+re-skins the whole app:
+
+- Soft blue + white palette (CSS variables prefixed `--med-*`).
+- Body background = blurred Unsplash doctor photo + a translucent blue
+  gradient overlay so text stays readable.
+- Frosted-glass cards (`backdrop-filter: blur`) for every page section.
+- Header is a saturated medical blue with a subtle blur.
+- Cart, checkout, and confirmation pages all share consistent card styling,
+  with a responsive 2-column grid on the checkout page that collapses to
+  a single column under 800 px.
+
 ## Notes for future changes
 
 - Data access lives entirely in `backend/utils/db.js`. Keep the function

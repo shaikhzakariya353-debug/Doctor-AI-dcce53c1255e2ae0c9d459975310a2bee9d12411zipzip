@@ -334,20 +334,36 @@
         <div class="container">
             <div class="checkout-container">
                 <h2>📦 Order Checkout</h2>
-                
-                <div class="checkout-content">
-                    <div class="delivery-info">
-                        <h3>📍 Delivery Information</h3>
-                        <div id="deliveryDetails" class="info-card"></div>
-                        <button id="editAddressBtn" class="btn btn--secondary btn--sm">
-                            Edit Address
-                        </button>
-                    </div>
+                <p class="page-subtitle">Please confirm your delivery details before placing the order.</p>
 
-                    <div class="order-summary">
-                        <h3>📋 Order Summary</h3>
-                        <div id="checkoutItems" class="checkout-items"></div>
-                        
+                <div class="checkout-grid">
+                    <!-- Delivery form -->
+                    <form id="checkoutForm" class="checkout-form info-card" novalidate>
+                        <h3>📍 Delivery Information</h3>
+
+                        <div class="form-group">
+                            <label class="form-label" for="checkoutFullName">Full Name *</label>
+                            <input type="text" id="checkoutFullName" name="fullName"
+                                   class="form-control" required
+                                   placeholder="e.g. Rohan Sharma" autocomplete="name">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="checkoutAddress">Delivery Address *</label>
+                            <textarea id="checkoutAddress" name="address" class="form-control"
+                                      rows="3" required
+                                      placeholder="House / Flat no, Street, Area, City, State, PIN"
+                                      autocomplete="street-address"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="checkoutPhone">Phone Number *</label>
+                            <input type="tel" id="checkoutPhone" name="phone" class="form-control"
+                                   pattern="[0-9]{10}" maxlength="10" required
+                                   placeholder="10-digit mobile number" autocomplete="tel">
+                            <small class="form-help">We'll call you before delivery for COD confirmation.</small>
+                        </div>
+
                         <div class="payment-section">
                             <h3>💳 Payment Method</h3>
                             <div class="payment-option selected">
@@ -358,6 +374,17 @@
                                 </label>
                             </div>
                         </div>
+
+                        <button type="submit" id="placeOrderBtn"
+                                class="btn btn--primary btn--full-width btn--lg">
+                            ✅ Place Order
+                        </button>
+                    </form>
+
+                    <!-- Order summary -->
+                    <div class="order-summary info-card">
+                        <h3>📋 Order Summary</h3>
+                        <div id="checkoutItems" class="checkout-items"></div>
 
                         <div class="checkout-summary">
                             <div class="summary-row">
@@ -373,10 +400,6 @@
                                 <span id="checkoutTotal">₹0</span>
                             </div>
                         </div>
-
-                        <button id="placeOrderBtn" class="btn btn--primary btn--full-width btn--lg">
-                            Place Order 📦
-                        </button>
                     </div>
                 </div>
             </div>
