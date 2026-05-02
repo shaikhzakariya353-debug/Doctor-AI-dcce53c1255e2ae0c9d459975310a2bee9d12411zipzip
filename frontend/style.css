@@ -3105,3 +3105,49 @@ body::before {
   .track-label { font-size: 11px; }
   .order-card-foot { grid-template-columns: 1fr; text-align: left; }
 }
+
+/* ============================================
+   CHATBOT — BOOK MEDICINE BUTTONS
+   ============================================ */
+.chat-book-row {
+  margin: 6px 8px 10px 8px;
+  padding: 10px 12px;
+  background: rgba(30,136,229,0.07);
+  border: 1px solid rgba(30,136,229,0.20);
+  border-radius: 12px;
+}
+.chat-book-label {
+  font-size: 11.5px;
+  color: var(--med-primary-dark);
+  font-weight: 600;
+  margin-bottom: 8px;
+  letter-spacing: 0.01em;
+}
+.chat-book-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chat-book-btn {
+  background: linear-gradient(135deg, var(--med-primary), var(--med-accent));
+  color: white;
+  border: none;
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s, opacity 0.15s, box-shadow 0.15s;
+  box-shadow: 0 2px 8px rgba(30,136,229,0.25);
+}
+.chat-book-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(30,136,229,0.35);
+}
+.chat-book-btn:active:not(:disabled) { transform: scale(0.96); }
+.chat-book-btn:disabled {
+  background: linear-gradient(135deg, #43a047, #26a69a);
+  opacity: 0.85;
+  cursor: default;
+  box-shadow: none;
+}

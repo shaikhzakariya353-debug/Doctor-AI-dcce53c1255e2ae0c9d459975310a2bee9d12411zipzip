@@ -92,7 +92,13 @@ function buildReply(message) {
     // Medicine query
     const med = findMedicineQuery(text);
     if (med) {
-        return { reply: r.medicine(med), intent: 'medicine', medicine: med, language: lang };
+        return {
+            reply: r.medicine(med),
+            intent: 'medicine',
+            medicine: med,
+            language: lang,
+            bookableMedicines: [{ name: med.name || med.key, key: med.key }]
+        };
     }
 
     // Symptom analysis
@@ -114,11 +120,18 @@ function buildReply(message) {
             ? diseases.slice(1).map(d => `${d.name} (${d.matchScore}%)`).join(', ')
             : '';
 
+        // Build bookable medicine list from the top matched disease
+        const bookableMedicines = top.medicines.slice(0, 3).map(m => ({
+            name: m.charAt(0).toUpperCase() + m.slice(1),
+            key: m
+        }));
+
         return {
             intent: 'symptom_match',
             symptoms,
             diseases,
             language: lang,
+            bookableMedicines,
             reply: r.match(symList, top, meds, remedy, others)
         };
     }

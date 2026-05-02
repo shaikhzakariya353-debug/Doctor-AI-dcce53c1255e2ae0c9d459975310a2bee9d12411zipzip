@@ -1488,6 +1488,24 @@ async function initializeApp() {
     window.displayCart = displayCart;
     window.loadUserOrders = loadUserOrders;
 
+    // Expose chatbot cart-add so chatbot.js can call it without circular imports
+    window.addMedicineFromChat = function(medicineName) {
+        const name = medicineName.trim();
+        const price = 100;
+        const existing = appState.cart.find(i => i.name === name);
+        if (existing) {
+            existing.quantity += 1;
+            helpers.showToast(`${name} quantity updated in cart! ✅`, 'success');
+        } else {
+            appState.cart.push({ id: Date.now(), name, price, quantity: 1, addedAt: new Date().toISOString() });
+            helpers.showToast(`${name} added to cart! 🛒`, 'success');
+        }
+        saveCartToStorage();
+        const badge = document.getElementById('cartItemCount');
+        if (badge) badge.textContent = appState.cart.reduce((s, i) => s + i.quantity, 0);
+        updateReviewOrderButton();
+    };
+
     // Sync the navbar cart count from the persisted cart on load
     saveCartToStorage();
 

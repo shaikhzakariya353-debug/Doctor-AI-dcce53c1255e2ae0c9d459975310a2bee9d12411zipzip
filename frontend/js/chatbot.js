@@ -82,8 +82,6 @@ class Chatbot {
     }
 
     async sendToBot(text) {
-        // Show typing indicator
-        const typing = { from: 'bot', text: '<em>typing…</em>' };
         const wrap = document.getElementById('chatbotMessages');
         const typingEl = document.createElement('div');
         typingEl.className = 'chat-msg chat-msg--bot chat-typing';
@@ -100,10 +98,52 @@ class Chatbot {
             const data = await res.json();
             typingEl.remove();
             this.addMessage('bot', data.reply || "Sorry, I couldn't process that.");
+
+            // If the bot recommends medicines, show "Book" buttons
+            if (data.bookableMedicines && data.bookableMedicines.length > 0) {
+                this._renderBookButtons(data.bookableMedicines);
+            }
         } catch (err) {
             typingEl.remove();
             this.addMessage('bot', "⚠️ Couldn't reach the server. Please try again.");
         }
+    }
+
+    _renderBookButtons(medicines) {
+        const wrap = document.getElementById('chatbotMessages');
+        if (!wrap) return;
+
+        const row = document.createElement('div');
+        row.className = 'chat-book-row';
+
+        const label = document.createElement('div');
+        label.className = 'chat-book-label';
+        label.textContent = '🛒 Book medicines recommended above:';
+        row.appendChild(label);
+
+        const pills = document.createElement('div');
+        pills.className = 'chat-book-pills';
+
+        medicines.forEach(med => {
+            const btn = document.createElement('button');
+            btn.className = 'chat-book-btn';
+            btn.textContent = `+ ${med.name}`;
+            btn.title = `Add ${med.name} to cart (₹100)`;
+            btn.addEventListener('click', () => {
+                if (typeof window.addMedicineFromChat === 'function') {
+                    window.addMedicineFromChat(med.name);
+                    btn.textContent = `✅ ${med.name}`;
+                    btn.disabled = true;
+                } else {
+                    alert('Please log in and visit the app to add medicines to cart.');
+                }
+            });
+            pills.appendChild(btn);
+        });
+
+        row.appendChild(pills);
+        wrap.appendChild(row);
+        wrap.scrollTop = wrap.scrollHeight;
     }
 }
 
