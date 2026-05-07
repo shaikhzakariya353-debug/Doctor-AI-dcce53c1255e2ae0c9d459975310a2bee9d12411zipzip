@@ -2550,17 +2550,17 @@ body {
   --med-shadow-strong: 0 14px 40px rgba(21, 101, 192, 0.18);
 }
 
-/* Body — layered blurred doctor image + soft blue overlay */
+/* Body — layered doctor image + light blue overlay */
 body {
   min-height: 100vh;
   color: var(--med-text);
   background:
-    /* readable gradient overlay */
+    /* light overlay so text stays readable but image is visible */
     linear-gradient(135deg,
-      rgba(244, 249, 255, 0.92) 0%,
-      rgba(225, 240, 255, 0.92) 50%,
-      rgba(207, 232, 255, 0.92) 100%),
-    /* blurred doctor / healthcare hero */
+      rgba(244, 249, 255, 0.45) 0%,
+      rgba(225, 240, 255, 0.40) 50%,
+      rgba(207, 232, 255, 0.45) 100%),
+    /* doctor / healthcare hero — sharp, no blur */
     url('https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=2000&q=80')
       center/cover no-repeat fixed,
     var(--med-bg-soft);
