@@ -17,7 +17,8 @@ import {
     authenticateToken
 } from '../utils/token.js';
 import { 
-    getUserByEmail, 
+    getUserByEmail,
+    getUserByUsername,
     createUser, 
     getUserById,
     updateUser 
@@ -81,13 +82,19 @@ router.post('/register', async (req, res) => {
         // Hash password
         const hashedPassword = await hashPassword(password);
 
-        // Generate username from email (before @)
-        const username = email.split('@')[0].toLowerCase();
+        // Generate a unique username from email prefix
+        const baseUsername = email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+        let username = baseUsername;
+        let suffix = 1;
+        while (await getUserByUsername(username)) {
+            username = `${baseUsername}${suffix}`;
+            suffix++;
+        }
 
         // Create user
         const newUser = await createUser({
             email: email.toLowerCase().trim(),
-            username: username.trim(),
+            username,
             password_hash: hashedPassword,
             full_name: fullName.trim(),
             age: age ? parseInt(age) : null,
@@ -122,6 +129,18 @@ router.post('/register', async (req, res) => {
 
     } catch (error) {
         console.error('Registration error:', error);
+        if (error.code === '23505') {
+            if (error.detail?.includes('email')) {
+                return res.status(HTTP_STATUS.CONFLICT).json({
+                    error: 'Email already registered',
+                    message: 'An account with this email already exists'
+                });
+            }
+            return res.status(HTTP_STATUS.CONFLICT).json({
+                error: 'Registration conflict',
+                message: 'Account could not be created due to a conflict. Please try again.'
+            });
+        }
         res.status(HTTP_STATUS.INTERNAL_ERROR).json({
             error: ERROR_MESSAGES.INTERNAL_ERROR,
             message: error.message
